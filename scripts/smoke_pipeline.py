@@ -16,7 +16,7 @@ if not __package__:
 from dataset.file_utils import atomic_write_json, atomic_write_text
 from dataset.rl_dataset import CalculatorTask, RLTask
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from scripts.inference import generate_from_checkpoint, GenerationOptions
 from trainer.rl.environment import CalculatorEnv
 from trainer.checkpoint import load_checkpoint, save_checkpoint
@@ -71,7 +71,7 @@ def run_training_pipeline(output_dir: str | Path, *, device: str = "auto") -> di
     output.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(42)
     config = MiniScaleConfig.smoke()
-    tokenizer = ByteTokenizer()
+    tokenizer = load_tokenizer()
     model = MiniScaleForCausalLM(config)
     text_path = atomic_write_text(
         output / "pretrain.jsonl",
@@ -85,7 +85,7 @@ def run_training_pipeline(output_dir: str | Path, *, device: str = "auto") -> di
         device=device, gradient_accumulation_steps=1, validation_fraction=0,
         save_every=0, generation_every=0, warmup_steps=0,
     )
-    pretrain = PretrainOptions(steps=2, batch_size=2, sequence_length=64, shuffle_buffer_size=0, **quick_run)
+    pretrain = PretrainOptions(steps=2, sequence_length=32, shuffle_buffer_size=0, **quick_run)
     sft = SFTOptions(steps=200, batch_size=2, learning_rate=3e-3, **quick_run)
     stages = {
         "pretrain": _timed_stage(

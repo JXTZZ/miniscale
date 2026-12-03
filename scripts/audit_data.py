@@ -20,7 +20,7 @@ from dataset.lm_dataset import DEFAULT_PRETRAIN_DATA, is_validation_text
 from dataset.preference_dataset import DEFAULT_DPO_DATA
 from dataset.rl_dataset import build_agent_corpus, build_rl_corpus, DEFAULT_RL_DATA
 from dataset.sft_dataset import DEFAULT_SFT_DATA
-from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, Tokenizer
+from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, HuggingFaceTokenizer
 from scripts.chat_audit import audit_dpo_jsonl, audit_sft_jsonl, integer_percentiles
 from trainer.cli import option_default
 from trainer.rl.options import AgentRLOptions, GRPOOptions
@@ -97,7 +97,7 @@ def _packed_statistics(stream_tokens: int, sequence_length: int) -> dict[str, in
 
 def audit_pretrain_jsonl(
     path: str | Path,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     validation_fraction: float = 0.005,
     sequence_length: int = 768,

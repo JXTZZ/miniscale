@@ -14,7 +14,7 @@ import torch
 
 from dataset.file_utils import atomic_write_json
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.runtime.torch_utils import autocast_context
 
 
@@ -29,7 +29,7 @@ SFT_GENERATION_PROMPTS: tuple[dict[str, str], ...] = (
 @torch.no_grad()
 def evaluate_sft_generation_quality(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     probes: list[dict[str, object]],
     *,
     device: torch.device,
@@ -276,7 +276,7 @@ GENERATION_EVAL_PROMPTS: tuple[dict[str, str], ...] = (
 @torch.no_grad()
 def evaluate_pretrain_generation(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     output_dir: str | Path,
     *,
     step: int,

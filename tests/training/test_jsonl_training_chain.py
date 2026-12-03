@@ -5,16 +5,14 @@ import unittest
 
 from dataset.lm_dataset import JsonlPretrainDataset
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer, SentencePieceTokenizer
-from scripts.inference import GenerationOptions, generate_from_checkpoint
-from trainer.checkpoint import load_checkpoint, save_checkpoint
+from model.tokenizer import load_tokenizer
+from trainer.checkpoint import load_checkpoint
 from trainer.rl.options import AgentRLOptions, GRPOOptions
 from trainer.train_agent import run_agent_grpo_jsonl
 from trainer.train_dpo import DPOOptions, run_dpo_jsonl
 from trainer.train_full_sft import SFTOptions, run_sft_jsonl
 from trainer.train_grpo import run_grpo_jsonl
 from trainer.train_pretrain import PretrainOptions, run_pretrain_jsonl
-from trainer.train_tokenizer import train_sentencepiece
 
 
 def write_jsonl(path: Path, rows: list[dict[str, object]]) -> None:
@@ -26,7 +24,7 @@ class JsonlTrainingChainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             corpus = Path(directory) / "pretrain.jsonl"
             write_jsonl(corpus, [{"text": "边界长度测试。" * 20}])
-            dataset = JsonlPretrainDataset(corpus, ByteTokenizer(), sequence_length=32)
+            dataset = JsonlPretrainDataset(corpus, load_tokenizer(), sequence_length=32)
             sample = next(iter(dataset))
             self.assertEqual(sample["input_ids"].numel(), 32)
             config = MiniScaleConfig.smoke()
@@ -41,7 +39,7 @@ class JsonlTrainingChainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             corpus = Path(directory) / "pretrain.jsonl"
             write_jsonl(corpus, [{"text": f"document-{index}-" * 20} for index in range(20)])
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
 
             def blocks(buffer_size: int) -> list[tuple[int, ...]]:
                 dataset = JsonlPretrainDataset(
@@ -59,26 +57,6 @@ class JsonlTrainingChainTests(unittest.TestCase):
             self.assertNotEqual(ordered, shuffled)
             self.assertEqual(shuffled, blocks(8))
             self.assertEqual(sorted(ordered), sorted(shuffled))
-
-    def test_sentencepiece_training_and_round_trip(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            corpus = root / "corpus.jsonl"
-            write_jsonl(corpus, [{"text": f"你好，MiniScale tokenizer 测试 {index}。"} for index in range(200)])
-            model_path = train_sentencepiece(corpus, root / "tokenizer", vocab_size=300, input_sentence_size=200)
-            tokenizer = SentencePieceTokenizer(model_path)
-            text = "你好，MiniScale！"
-            self.assertEqual(tokenizer.decode(tokenizer.encode(text)), text)
-            self.assertEqual(tokenizer.vocab_size, 300)
-            config = MiniScaleConfig.smoke()
-            config.vocab_size = tokenizer.vocab_size
-            checkpoint = save_checkpoint(root / "model.pt", MiniScaleForCausalLM(config), stage="test", step=0, metrics={})
-            result = generate_from_checkpoint(
-                checkpoint,
-                text,
-                GenerationOptions(max_new_tokens=1, temperature=0, device="cpu", tokenizer_path=model_path),
-            )
-            self.assertEqual(result["prompt"], text)
 
     def test_64m_configuration_is_in_target_range(self) -> None:
         model = MiniScaleForCausalLM(MiniScaleConfig.small_64m())
@@ -108,7 +86,7 @@ class JsonlTrainingChainTests(unittest.TestCase):
                 ],
                 "gt": ["4"],
             }])
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
             pretrain_result = run_pretrain_jsonl(
                 model, tokenizer, pretrain, root / "pretrain-out",

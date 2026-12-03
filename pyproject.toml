@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "numpy>=2.3,<3",
-    "sentencepiece>=0.2.1,<0.3",
     "torch==2.9.1",
     "transformers==4.57.6",
 ]
@@ -27,8 +26,6 @@ source-exclude = [
     "/dataset/*.jsonl.*",
     "/dataset/raw",
     "/dataset/raw/**",
-    "/model/*.model",
-    "/model/*.vocab",
 ]
 
 [tool.uv.sources]

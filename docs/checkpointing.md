@@ -62,9 +62,11 @@ the training trajectory.
 The checkpoint reader accepts the old serialized `miniscale.config.MiniScaleConfig`
 class for inference, stage initialization, and exact resume. New files store
 the same configuration as a dictionary. The bundled tokenizer's fingerprint
-uses the original two JSON files. A format-v2 checkpoint can resume using its
-original training inputs and options. Keep the existing `reference.pt` next to
-the training outputs when resuming DPO, GRPO, or Agent RL.
+uses the original two JSON files. A format-v2 checkpoint trained with a
+matching Hugging Face tokenizer can resume using its original inputs and
+options. For checkpoints trained with a retired tokenizer, use the revision
+that produced them. Keep the existing `reference.pt` next to the training
+outputs when resuming DPO, GRPO, or Agent RL.
 
 ## Pretraining checkpoints before format v2
 

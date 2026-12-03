@@ -13,11 +13,12 @@ import torch.nn.functional as F
 
 
 KeyValue = tuple[Tensor, Tensor]
+DEFAULT_VOCAB_SIZE = 6400
 
 
 @dataclass(slots=True)
 class MiniScaleConfig:
-    vocab_size: int = 260
+    vocab_size: int = DEFAULT_VOCAB_SIZE
     hidden_size: int = 256
     intermediate_size: int = 688
     num_hidden_layers: int = 6
@@ -53,7 +54,7 @@ class MiniScaleConfig:
     @classmethod
     def small_64m(
         cls,
-        vocab_size: int = 6400,
+        vocab_size: int = DEFAULT_VOCAB_SIZE,
         max_position_embeddings: int = 512,
         *,
         num_hidden_layers: int = 20,

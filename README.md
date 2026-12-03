@@ -28,9 +28,8 @@ JSONL 文本 -> MiniMind ByteLevel BPE -> Pretrain (next-token loss)
 ```
 
 模型部分原生 PyTorch 实现了 RMSNorm、RoPE、GQA、SDPA causal attention、SwiGLU、
-tied embeddings。真实训练默认使用 MiniMind 已训练好的 6400 词表 Hugging Face tokenizer，
-并直接复用其 chat template、思考标签和工具调用格式；byte tokenizer 只用于 smoke test，
-本仓库训练 SentencePiece 的入口则保留为对照实验。
+tied embeddings。训练、推理和 CPU smoke 默认使用 MiniMind 已训练好的 6400 词表 Hugging Face
+tokenizer，并复用它的聊天模板、思考标签和工具调用格式。
 
 ## 立即运行
 
@@ -72,8 +71,9 @@ dataset/agent_rl_math.jsonl       带 gt 的 GRPO 和 Agent 数学任务
 [`dataset/dataset.md`](dataset/dataset.md)。
 
 默认 Hugging Face tokenizer 位于 `model/`，包含 `tokenizer.json` 和 `tokenizer_config.json`。
-可用 `uv run python trainer/train_tokenizer.py` 训练独立的 SentencePiece 模型。后续训练和推理
-需要沿用生成 checkpoint 时使用的 tokenizer。
+本项目从已有词表开始训练语言模型。自训词表需在仓库外单独训练并保存为 Hugging Face 格式，
+再用 `--tokenizer` 指定本地目录或目录内的 `tokenizer.json`。
+后训练还要求聊天模板兼容当前的对话格式，续训和推理应沿用生成 checkpoint 时使用的 tokenizer。
 
 输入任意文本查看 token ID、子词、压缩率和解码结果：
 
@@ -312,12 +312,12 @@ uv run python scripts/smoke_pipeline.py --device cpu --output artifacts/smoke
 输出在 `artifacts/`，该目录已被 Git 忽略。Smoke 用微型 JSONL 调用正式预训练和 SFT 函数，流水线清单
 记录各阶段 loss、reward、耗时和 checkpoint 路径。
 
-使用真实 SFT 或最后一个 Agent RL checkpoint 生成文本时必须传入训练时的 tokenizer：
+推理默认加载仓库内的 tokenizer。使用自定义 tokenizer 训练的 checkpoint 时，传入对应的
+`--tokenizer` 路径。
 
 ```bash
 uv run python eval_llm.py \
   --checkpoint artifacts/agent-rl/best.pt \
-  --tokenizer model \
   --prompt "请计算 7109*2920，只给最终结果。" \
   --calculator --max-turns 3 \
   --temperature 0 --max-new-tokens 64
@@ -368,7 +368,7 @@ policy、稳定 held-out validation、可验证 reward、受限工具执行和�
 ```text
 model/                  模型配置、decoder、tokenizer 和词表资源
 dataset/                JSONL 读取、切分、批处理、评估套件和质量策略
-trainer/                五个训练阶段、tokenizer 训练和共享运行机制
+trainer/                五个模型训练阶段和共享运行机制
 scripts/                数据工具、评测、推理实现、环境检查和 smoke
 eval_llm.py             根目录推理入口
 tests/                  算法语义与端到端回归测试
@@ -391,7 +391,6 @@ pull request 上使用锁定依赖运行完整 unittest。公开发布前仍需�
 | `uv run miniscale dpo` | `uv run python trainer/train_dpo.py` |
 | `uv run miniscale grpo` | `uv run python trainer/train_grpo.py` |
 | `uv run miniscale agent-rl` | `uv run python trainer/train_agent.py` |
-| `uv run miniscale train-tokenizer` | `uv run python trainer/train_tokenizer.py` |
 | `uv run miniscale tokenize` | `uv run python scripts/inspect_tokenizer.py` |
 | `uv run miniscale generate`、`uv run python generate.py` | `uv run python eval_llm.py` |
 | `uv run miniscale evaluate` | `uv run python scripts/evaluate_checkpoints.py rl` |

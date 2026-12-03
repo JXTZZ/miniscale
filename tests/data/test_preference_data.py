@@ -15,7 +15,7 @@ from dataset.preference_dataset import (
     parse_preference_pair,
     PreferenceCorpusIndex,
 )
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from scripts.audit_data import audit_dpo_jsonl
 
 
@@ -61,7 +61,7 @@ class PreferenceDataTests(unittest.TestCase):
         )
         encoded = encode_preference_pair(
             pair,
-            ByteTokenizer(),
+            load_tokenizer(),
             max_length=96,
             min_context_tokens=16,
             target_mode="reasoning_and_response",
@@ -116,7 +116,7 @@ class PreferenceDataTests(unittest.TestCase):
             )
             dataset = IndexedPreferenceDataset(
                 index,
-                ByteTokenizer(),
+                load_tokenizer(),
                 split="validation",
                 max_length=128,
                 min_context_tokens=8,
@@ -140,7 +140,7 @@ class PreferenceDataTests(unittest.TestCase):
             write_jsonl(path, [row("q1", "a", "b"), row("q2", "same", "same")])
             report = audit_dpo_jsonl(
                 path,
-                ByteTokenizer(),
+                load_tokenizer(),
                 max_length=64,
                 min_context_tokens=8,
                 validation_fraction=0,

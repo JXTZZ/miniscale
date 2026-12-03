@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import read_checkpoint
 from trainer.runtime.tracking import WandbTracker
 from trainer.train_pretrain import PretrainOptions, run_pretrain_jsonl
@@ -266,7 +266,7 @@ class TrackingTests(unittest.TestCase):
                 wandb_enabled=True,
                 wandb_retry_every_steps=10,
             )
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
             original_forward = model.forward
             batches = 0

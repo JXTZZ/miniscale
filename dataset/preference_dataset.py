@@ -14,9 +14,9 @@ import torch
 from torch.utils.data import Dataset
 
 from dataset.lm_dataset import collate_lm_batch
-from dataset.sft_dataset import assistant_has_target
+from dataset.sft_dataset import assistant_has_target, encode_sft_example
 from dataset.file_utils import JsonlScan
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 
 
 DEFAULT_DPO_DATA = Path("dataset/dpo.jsonl")
@@ -232,7 +232,7 @@ def _target_start(labels: Sequence[int], *, name: str) -> int:
 
 def encode_preference_pair(
     pair: PreferencePair,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     max_length: int,
     min_context_tokens: int,
@@ -244,11 +244,11 @@ def encode_preference_pair(
         raise ValueError("max_length must be at least 3")
     if not 1 <= min_context_tokens < max_length:
         raise ValueError("min_context_tokens must be in [1, max_length)")
-    chosen_ids, chosen_labels = tokenizer.encode_sft(
-        pair.chosen, target_mode=target_mode, target_assistant_index=-1
+    chosen_ids, chosen_labels = encode_sft_example(
+        pair.chosen, tokenizer, target_mode=target_mode, target_assistant_index=-1
     )
-    rejected_ids, rejected_labels = tokenizer.encode_sft(
-        pair.rejected, target_mode=target_mode, target_assistant_index=-1
+    rejected_ids, rejected_labels = encode_sft_example(
+        pair.rejected, tokenizer, target_mode=target_mode, target_assistant_index=-1
     )
     chosen_start = _target_start(chosen_labels, name="chosen")
     rejected_start = _target_start(rejected_labels, name="rejected")
@@ -304,7 +304,7 @@ class IndexedPreferenceDataset(Dataset[dict[str, dict[str, Tensor]]]):
     def __init__(
         self,
         index: PreferenceCorpusIndex,
-        tokenizer: Tokenizer,
+        tokenizer: HuggingFaceTokenizer,
         *,
         split: Literal["train", "validation"],
         max_length: int,

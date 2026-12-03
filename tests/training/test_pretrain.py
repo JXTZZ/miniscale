@@ -9,7 +9,7 @@ from unittest.mock import patch
 import torch
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import load_checkpoint
 from trainer.lm_utils import build_lm_optimizer
 from trainer.runtime.run import start_update
@@ -77,7 +77,7 @@ class PretrainTests(unittest.TestCase):
         self.assertEqual(MiniScaleConfig.small_64m(num_hidden_layers=16).num_hidden_layers, 16)
 
         with (
-            patch("trainer.train_pretrain.load_tokenizer", return_value=ByteTokenizer()),
+            patch("trainer.train_pretrain.load_tokenizer", return_value=load_tokenizer()),
             patch(
                 "trainer.train_pretrain.MiniScaleConfig.small_64m",
                 return_value=MiniScaleConfig.smoke(),
@@ -114,7 +114,7 @@ class PretrainTests(unittest.TestCase):
             return {"checkpoint": "unused.pt"}
 
         with (
-            patch("trainer.train_pretrain.load_tokenizer", return_value=ByteTokenizer()),
+            patch("trainer.train_pretrain.load_tokenizer", return_value=load_tokenizer()),
             patch("trainer.train_pretrain.MiniScaleConfig.small_64m", return_value=MiniScaleConfig.smoke()),
             patch("trainer.train_pretrain.run_pretrain_jsonl", side_effect=capture_model),
             redirect_stdout(StringIO()),
@@ -126,10 +126,10 @@ class PretrainTests(unittest.TestCase):
     def test_pretrain_writes_loadable_checkpoint(self) -> None:
         torch.manual_seed(1)
         model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
-        tokenizer = ByteTokenizer()
+        tokenizer = load_tokenizer()
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory) / "pretrain.jsonl"
-            data.write_text(json.dumps({"text": "small models make training loops testable " * 4}) + "\n")
+            data.write_text(json.dumps({"text": "small models make training loops testable " * 16}) + "\n")
             with (
                 patch.object(model, "forward", wraps=model.forward) as forward,
                 patch("trainer.train_pretrain.start_update", wraps=start_update) as timer,
@@ -157,7 +157,7 @@ class PretrainTests(unittest.TestCase):
             self.assertTrue(torch.isfinite(torch.tensor(metrics["loss"])))
 
     def test_production_pretrain_rejects_non_finite_loss(self) -> None:
-        tokenizer = ByteTokenizer()
+        tokenizer = load_tokenizer()
         model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
         original_forward = model.forward
 

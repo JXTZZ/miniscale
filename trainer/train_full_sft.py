@@ -28,7 +28,7 @@ from dataset.sft_dataset import (
 )
 from model.model_miniscale import MiniScaleForCausalLM
 from model.lora import enable_lora
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.checkpoint import check_resume_signature, read_strict_checkpoint, restore_training_checkpoint
 from trainer.cli import add_finetune_arguments, option_default, run_checkpoint_stage, training_parser
 from trainer.eval_utils import DEFAULT_SFT_GENERATION_SUITE
@@ -151,7 +151,7 @@ def validate_sft_options(options: SFTOptions, model, tokenizer) -> int:
 def sft_resume_signature(
     options: SFTOptions,
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     max_length: int,
     train_index: SFTCorpusIndex,
@@ -197,7 +197,7 @@ def sft_resume_signature(
 
 def run_sft_jsonl(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     data_path: str | Path,
     output_dir: str | Path,
     options: SFTOptions,

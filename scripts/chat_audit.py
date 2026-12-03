@@ -10,7 +10,7 @@ from pathlib import Path
 import random
 
 from dataset.preference_dataset import encode_preference_pair, parse_preference_pair, PreferenceCorpusIndex
-from dataset.sft_dataset import SFTCorpusIndex, truncate_sft_example
+from dataset.sft_dataset import SFTCorpusIndex, encode_sft_example, truncate_sft_example
 from dataset.sft_quality import (
     repeated_character_ngram_fraction,
     repeated_sentence_coverage,
@@ -18,12 +18,12 @@ from dataset.sft_quality import (
     stable_text_digest,
     target_category,
 )
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 
 
 def audit_sft_jsonl(
     path: str | Path,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     max_length: int,
     min_context_tokens: int = 32,
@@ -126,8 +126,9 @@ def audit_sft_jsonl(
     truncated_examples = target_truncated_examples = 0
     dropped_context_tokens = dropped_target_tokens = 0
     for messages in sample:
-        input_ids, labels = tokenizer.encode_sft(
+        input_ids, labels = encode_sft_example(
             messages,
+            tokenizer,
             target_mode=target_mode,
             target_assistant_index=-1,
         )
@@ -236,7 +237,7 @@ def _invalid_reason(message: str) -> str:
 
 def audit_dpo_jsonl(
     path: str | Path,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     max_length: int,
     min_context_tokens: int = 32,

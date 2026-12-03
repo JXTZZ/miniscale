@@ -8,10 +8,15 @@ import unittest
 import torch
 
 from dataset.lm_dataset import collate_lm_batch, sample_indexed_batches
-from dataset.sft_dataset import IndexedJsonlSFTDataset, SFTCorpusIndex, truncate_sft_example
+from dataset.sft_dataset import (
+    IndexedJsonlSFTDataset,
+    SFTCorpusIndex,
+    encode_sft_example,
+    truncate_sft_example,
+)
 from dataset.sft_quality import response_has_severe_repetition
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from scripts.audit_data import audit_sft_jsonl
 from scripts.prepare_data import prepare_sft_jsonl
 
@@ -139,7 +144,7 @@ class SFTDataTests(unittest.TestCase):
                 source,
                 output,
                 quality_policy=policy,
-                tokenizer=ByteTokenizer(),
+                tokenizer=load_tokenizer(),
             )
 
             prepared = [json.loads(line) for line in output.read_text().splitlines()]
@@ -191,14 +196,14 @@ class SFTDataTests(unittest.TestCase):
             self.assertEqual(index.stats.train_examples, 3)
             dataset = IndexedJsonlSFTDataset(
                 index,
-                ByteTokenizer(),
+                load_tokenizer(),
                 split="train",
                 max_length=128,
                 min_context_tokens=8,
                 target_mode="reasoning_and_response",
             )
             first = dataset[0]
-            supervised = ByteTokenizer().decode(
+            supervised = load_tokenizer().decode(
                 [label for label in first["labels"].tolist() if label != -100]
             )
             self.assertIn("a1", supervised)
@@ -251,7 +256,7 @@ class SFTDataTests(unittest.TestCase):
             self.assertGreater(first.stats.validation_examples, 0)
             dataset = IndexedJsonlSFTDataset(
                 first,
-                ByteTokenizer(),
+                load_tokenizer(),
                 split="validation",
                 max_length=128,
                 min_context_tokens=8,
@@ -272,11 +277,12 @@ class SFTDataTests(unittest.TestCase):
         model_accumulated = MiniScaleForCausalLM(MiniScaleConfig.smoke())
         model_combined = MiniScaleForCausalLM(MiniScaleConfig.smoke())
         model_combined.load_state_dict(model_accumulated.state_dict())
-        tokenizer = ByteTokenizer()
+        tokenizer = load_tokenizer()
         rows = []
         for answer in ("x", "a much longer answer"):
-            ids, labels = tokenizer.encode_sft(
+            ids, labels = encode_sft_example(
                 [{"role": "user", "content": "q"}, {"role": "assistant", "content": answer}],
+                tokenizer,
                 target_assistant_index=-1,
             )
             rows.append({"input_ids": torch.tensor(ids), "labels": torch.tensor(labels)})
@@ -307,7 +313,7 @@ class SFTDataTests(unittest.TestCase):
             write_jsonl(path, [branded, branded, conversation(2), conversation(3)])
             report = audit_sft_jsonl(
                 path,
-                ByteTokenizer(),
+                load_tokenizer(),
                 max_length=64,
                 min_context_tokens=8,
                 validation_fraction=0.25,

@@ -8,7 +8,7 @@ import unittest
 import torch
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import load_checkpoint
 from trainer.train_dpo import DPOOptions, run_dpo_jsonl
 
@@ -65,7 +65,7 @@ class DPOResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "dpo.jsonl"
             write_corpus(corpus)
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             run_dpo_jsonl(new_model(), tokenizer, corpus, root / "reference", options())
             run_dpo_jsonl(new_model(), tokenizer, corpus, root / "resumed", options())
             step_two = root / "resumed/checkpoints/step_00000002.pt"
@@ -91,12 +91,12 @@ class DPOResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "dpo.jsonl"
             write_corpus(corpus)
-            run_dpo_jsonl(new_model(), ByteTokenizer(), corpus, root / "run", options())
+            run_dpo_jsonl(new_model(), load_tokenizer(), corpus, root / "run", options())
             checkpoint = root / "run/checkpoints/step_00000002.pt"
             with self.assertRaisesRegex(ValueError, "resume options do not match"):
                 run_dpo_jsonl(
                     new_model(),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "run",
                     options(resume=checkpoint, learning_rate=2e-4),
@@ -129,7 +129,7 @@ class DPOResumeTests(unittest.TestCase):
             output = root / "run"
             result = run_dpo_jsonl(
                 new_model(),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 output,
                 run_options,
@@ -144,7 +144,7 @@ class DPOResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "output already contains DPO artifacts"):
                 run_dpo_jsonl(
                     new_model(),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     output,
                     run_options,
@@ -172,7 +172,7 @@ class DPOResumeTests(unittest.TestCase):
                 device="cpu",
             )
             with self.assertRaisesRegex(FloatingPointError, "non-finite DPO metric"):
-                run_dpo_jsonl(model, ByteTokenizer(), corpus, root / "run", run_options)
+                run_dpo_jsonl(model, load_tokenizer(), corpus, root / "run", run_options)
             self.assertTrue((root / "run/checkpoints/emergency_step_00000000.pt").is_file())
 
     def test_parent_sft_target_mode_is_enforced(self) -> None:
@@ -202,7 +202,7 @@ class DPOResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not match parent SFT mode"):
                 run_dpo_jsonl(
                     model,
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "run",
                     run_options,

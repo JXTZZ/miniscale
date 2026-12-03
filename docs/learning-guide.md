@@ -21,7 +21,7 @@ uv run --frozen python eval_llm.py \
   --device cpu --temperature 0 --max-new-tokens 8
 ```
 
-在推理结果里找 `response`、`generated_tokens` 和 `finish_reason`。这个小实验反复练习了 `2+3`，预期回答是 `5`。打开 `pipeline_manifest.json`，按顺序找出预训练、SFT、GRPO 和 Agent RL 的输出。Smoke 使用字节 tokenizer，命令省略 `--tokenizer` 即可读取这些权重。五阶段 JSONL 集成测试还覆盖了 DPO。 [Smoke 源码](../scripts/smoke_pipeline.py) · [五阶段集成测试](../tests/training/test_jsonl_training_chain.py)
+在推理结果里找 `response`、`generated_tokens` 和 `finish_reason`。这个小实验反复练习了 `2+3`，预期回答是 `5`。打开 `pipeline_manifest.json`，按顺序找出预训练、SFT、GRPO 和 Agent RL 的输出。Smoke 和正式训练都使用仓库内的 MiniMind tokenizer。五阶段 JSONL 集成测试还覆盖了 DPO。 [Smoke 源码](../scripts/smoke_pipeline.py) · [五阶段集成测试](../tests/training/test_jsonl_training_chain.py)
 
 ## 从 token 找到 loss
 
@@ -70,7 +70,7 @@ cat "$run_dir/pretrain/pretrain_metrics.jsonl"
 
 ### SFT 只监督选中的回答
 
-假设对话先回答 `5`，用户再问「乘以 3」，assistant 回答 `15`。把 SFT 的监督目标设为最后一轮，前一轮回答仍在输入上下文里。只有最后一轮的目标 token 计入 loss。代码用 `-100` 标记忽略的位置。打开 tokenizer 测试里的 `encode_sft` 调用，把 `response_only` 改成 `reasoning_and_response` 后检查哪些 token 会被监督。 [SFT tokenizer 测试](../tests/core/test_huggingface_tokenizer.py) · [SFT 数据索引](../dataset/sft_dataset.py)
+假设对话先回答 `5`，用户再问「乘以 3」，assistant 回答 `15`。当 SFT 监督最后一轮时，前一轮回答仍在输入上下文里。只有最后一轮的目标 token 计入 loss。代码用 `-100` 标记忽略的位置。在 `dataset/sft_dataset.py` 中找到 `encode_sft_example()`，看看它如何选轮并生成标签。再对照测试中的 `response_only` 和 `reasoning_and_response`，检查哪些 token 会被监督。 [SFT 数据处理](../dataset/sft_dataset.py) · [监督标签测试](../tests/core/test_huggingface_tokenizer.py)
 
 ### DPO 比较同一道题的两个答案
 

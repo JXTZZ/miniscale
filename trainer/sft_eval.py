@@ -11,7 +11,7 @@ import torch
 
 from dataset.file_utils import atomic_write_json
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.eval_utils import (
     evaluate_sft_generation_quality,
     generation_quality_score,
@@ -60,7 +60,7 @@ def evaluate_sft(
 @torch.no_grad()
 def run_sft_generation_evaluation(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     output_dir: Path,
     *,
     step: int,

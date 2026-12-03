@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, Tokenizer
+from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, HuggingFaceTokenizer
 from trainer.checkpoint import load_checkpoint
 
 
@@ -95,7 +95,7 @@ def training_options(option_type: type[_Options], arguments: argparse.Namespace)
 
 
 def load_training_model(
-    arguments: argparse.Namespace, tokenizer: Tokenizer
+    arguments: argparse.Namespace, tokenizer: HuggingFaceTokenizer
 ) -> MiniScaleForCausalLM:
     model = load_checkpoint(arguments.resume or arguments.checkpoint)
     if model.config.vocab_size != tokenizer.vocab_size:

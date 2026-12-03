@@ -15,7 +15,7 @@ import torch
 from dataset.file_utils import atomic_write_json, path_identity, tokenizer_identity
 from dataset.rl_dataset import CalculatorTask, RLTask
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.checkpoint import (
     check_resume_signature,
     freeze_reference,
@@ -71,7 +71,7 @@ def task_identity(tasks: list[RLTask] | list[CalculatorTask], *, agent: bool) ->
 
 def run_policy(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     tasks: list[Task],
     output_dir: str | Path,
     options: GRPOOptions,

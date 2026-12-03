@@ -24,7 +24,7 @@ from dataset.lm_dataset import (
     reservoir_sample_lm_batches,
 )
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import load_tokenizer, Tokenizer
+from model.tokenizer import load_tokenizer, HuggingFaceTokenizer
 from trainer.checkpoint import PRETRAIN_RESUME_SIGNATURE_VERSION, resume_pretrain
 from trainer.cli import add_lm_arguments, option_default, training_options, training_parser
 from trainer.eval_utils import evaluate_pretrain_generation
@@ -115,7 +115,7 @@ class PretrainOptions:
 def _resume_signature(
     options: PretrainOptions,
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     train_path: str | Path,
     validation_path: str | Path | None,
     resolved_precision: str,
@@ -141,7 +141,7 @@ def _resume_signature(
 
 def run_pretrain_jsonl(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     train_path: str | Path,
     output_dir: str | Path,
     options: PretrainOptions,

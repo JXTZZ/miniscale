@@ -7,14 +7,15 @@ from dataset.lm_dataset import (
     collate_lm_batch,
     reservoir_sample_lm_batches,
 )
+from dataset.sft_dataset import encode_sft_example
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 
 
 class ModelAndDataTests(unittest.TestCase):
     def setUp(self) -> None:
         torch.manual_seed(7)
-        self.tokenizer = ByteTokenizer()
+        self.tokenizer = load_tokenizer()
         self.config = MiniScaleConfig.smoke()
         self.model = MiniScaleForCausalLM(self.config)
 
@@ -121,8 +122,9 @@ class ModelAndDataTests(unittest.TestCase):
         torch.testing.assert_close(first_logits, masked_logits)
 
     def test_sft_masks_non_assistant_tokens(self) -> None:
-        _, labels = self.tokenizer.encode_sft(
+        _, labels = encode_sft_example(
             [{"role": "user", "content": "2+2?"}, {"role": "assistant", "content": "4"}],
+            self.tokenizer,
         )
         self.assertIn(-100, labels)
         self.assertGreater(sum(label != -100 for label in labels), 0)

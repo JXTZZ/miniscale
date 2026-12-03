@@ -14,7 +14,7 @@ import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import get_worker_info, IterableDataset
 
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 
 
 DEFAULT_PRETRAIN_DATA = Path("dataset/pretrain_t2t_mini.jsonl")
@@ -52,7 +52,7 @@ class JsonlPretrainDataset(IterableDataset[dict[str, Tensor]]):
     def __init__(
         self,
         path: str | Path,
-        tokenizer: Tokenizer,
+        tokenizer: HuggingFaceTokenizer,
         sequence_length: int,
         *,
         split: str = "all",

@@ -12,7 +12,7 @@ import torch.nn.functional as F
 
 from dataset.file_utils import atomic_write_json
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.eval_utils import SFT_GENERATION_PROMPTS
 from trainer.runtime.torch_utils import autocast_context
 
@@ -75,7 +75,7 @@ def evaluate_dpo(
 def run_dpo_generation_evaluation(
     policy: MiniScaleForCausalLM,
     reference: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     output_dir: Path,
     *,
     step: int,

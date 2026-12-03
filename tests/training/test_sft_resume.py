@@ -10,7 +10,7 @@ from unittest.mock import patch
 import torch
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import load_checkpoint, read_checkpoint
 from trainer.train_full_sft import SFTOptions, run_sft_jsonl
 
@@ -82,7 +82,7 @@ class SFTResumeTests(unittest.TestCase):
                 device="cpu",
             )
             with self.assertRaisesRegex(FloatingPointError, "non-finite SFT loss"):
-                run_sft_jsonl(model, ByteTokenizer(), corpus, root / "run", run_options)
+                run_sft_jsonl(model, load_tokenizer(), corpus, root / "run", run_options)
             self.assertTrue((root / "run/checkpoints/emergency_step_00000000.pt").is_file())
 
     def test_validation_best_generation_and_output_safety(self) -> None:
@@ -122,7 +122,7 @@ class SFTResumeTests(unittest.TestCase):
             output = root / "run"
             result = run_sft_jsonl(
                 new_model(),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 output,
                 run_options,
@@ -137,7 +137,7 @@ class SFTResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "output already contains SFT artifacts"):
                 run_sft_jsonl(
                     new_model(),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     output,
                     run_options,
@@ -149,7 +149,7 @@ class SFTResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "sft.jsonl"
             write_corpus(corpus)
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             run_sft_jsonl(new_model(), tokenizer, corpus, root / "reference", options())
             run_sft_jsonl(new_model(), tokenizer, corpus, root / "resumed", options())
             step_two = root / "resumed/checkpoints/step_00000002.pt"
@@ -174,7 +174,7 @@ class SFTResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "sft.jsonl"
             write_corpus(corpus)
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             model = new_model()
             original = {name: value.clone() for name, value in model.state_dict().items()}
             settings = replace(options(), lora_rank=2)
@@ -206,7 +206,7 @@ class SFTResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "sft.jsonl"
             write_corpus(corpus)
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             run_sft_jsonl(new_model(), tokenizer, corpus, root / "run", options())
             checkpoint = root / "run/checkpoints/step_00000002.pt"
             with self.assertRaisesRegex(ValueError, "resume options do not match"):
@@ -271,7 +271,7 @@ class SFTResumeTests(unittest.TestCase):
             ):
                 result = run_sft_jsonl(
                     new_model(),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "run",
                     run_options,
@@ -281,7 +281,7 @@ class SFTResumeTests(unittest.TestCase):
                 best_state = read_checkpoint(best_loss)["training_state"]
                 self.assertEqual(best_state["best_quality_step"], 1)
                 resumed = run_sft_jsonl(
-                    new_model(), ByteTokenizer(), corpus, root / "resumed",
+                    new_model(), load_tokenizer(), corpus, root / "resumed",
                     replace(run_options, resume_from=best_loss), validation_path=validation,
                 )
 
@@ -293,13 +293,13 @@ class SFTResumeTests(unittest.TestCase):
                 old_path = root / "old_best_loss.pt"
                 torch.save(old_best, old_path)
                 migrated = run_sft_jsonl(
-                    new_model(), ByteTokenizer(), corpus, root / "migrated",
+                    new_model(), load_tokenizer(), corpus, root / "migrated",
                     replace(run_options, resume_from=old_path), validation_path=validation,
                 )
                 stopped = root / "run/checkpoints/step_00000003.pt"
                 with self.assertRaisesRegex(ValueError, "already reached early stopping"):
                     run_sft_jsonl(
-                        new_model(), ByteTokenizer(), corpus, root / "already_stopped",
+                        new_model(), load_tokenizer(), corpus, root / "already_stopped",
                         replace(run_options, resume_from=stopped), validation_path=validation,
                     )
 

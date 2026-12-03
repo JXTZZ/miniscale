@@ -12,12 +12,9 @@ import tempfile
 from typing import Any
 
 from model.tokenizer import (
-    ByteTokenizer,
     DEFAULT_TOKENIZER_FILES,
     DEFAULT_TOKENIZER_PATH,
     HuggingFaceTokenizer,
-    SentencePieceTokenizer,
-    Tokenizer,
 )
 
 
@@ -127,28 +124,19 @@ def _directory_identity(target: Path, files: Iterable[Path]) -> dict[str, object
     }
 
 
-def tokenizer_identity(tokenizer: Tokenizer) -> dict[str, object]:
-    model_path = getattr(tokenizer, "model_path", None)
-    tokenizer_type = type(tokenizer)
-    # These names are part of the on-disk resume signature.
-    module = (
-        "miniscale.tokenizer"
-        if tokenizer_type in (ByteTokenizer, HuggingFaceTokenizer, SentencePieceTokenizer)
-        else tokenizer_type.__module__
-    )
-    identity: dict[str, object] = {
-        "class": f"{module}.{tokenizer_type.__qualname__}",
+def tokenizer_identity(tokenizer: HuggingFaceTokenizer) -> dict[str, object]:
+    model_path = tokenizer.model_path
+    if model_path.resolve() == DEFAULT_TOKENIZER_PATH:
+        files = _directory_identity(model_path, (model_path / name for name in DEFAULT_TOKENIZER_FILES))
+    else:
+        files = path_identity(model_path)
+    return {
+        # The serialized name is part of the resume signature.
+        "class": "miniscale.tokenizer.HuggingFaceTokenizer",
         "vocab_size": tokenizer.vocab_size,
         "pad_token_id": tokenizer.pad_token_id,
         "bos_token_id": tokenizer.bos_token_id,
         "eos_token_id": tokenizer.eos_token_id,
         "unk_token_id": tokenizer.unk_token_id,
+        "files": files,
     }
-    if model_path is not None:
-        if tokenizer_type is HuggingFaceTokenizer and model_path.resolve() == DEFAULT_TOKENIZER_PATH:
-            identity["files"] = _directory_identity(
-                model_path, (model_path / name for name in DEFAULT_TOKENIZER_FILES)
-            )
-        else:
-            identity["files"] = path_identity(model_path)
-    return identity

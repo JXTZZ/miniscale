@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from dataset.file_utils import atomic_write_json
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from scripts.audit_data import audit_pretrain_jsonl
 
 
@@ -25,7 +25,7 @@ class DataAuditTests(unittest.TestCase):
             )
             report = audit_pretrain_jsonl(
                 corpus,
-                ByteTokenizer(),
+                load_tokenizer(),
                 validation_fraction=0,
                 sequence_length=5,
                 tokenizer_batch_size=1,
@@ -38,8 +38,8 @@ class DataAuditTests(unittest.TestCase):
             self.assertEqual(counts["invalid_json_rows"], 1)
             self.assertEqual(counts["non_object_rows"], 1)
             self.assertEqual(counts["missing_or_empty_text_rows"], 2)
-            self.assertEqual(report["tokens"]["train"]["stream_tokens"], 10)
-            self.assertEqual(report["tokens"]["train"]["packed_blocks"], 2)
+            self.assertEqual(report["tokens"]["train"]["stream_tokens"], 8)
+            self.assertEqual(report["tokens"]["train"]["packed_blocks"], 1)
             self.assertFalse(report["quality"]["training_compatible"])
 
             target = atomic_write_json(root / "reports/data.json", report)

@@ -8,7 +8,7 @@ import torch
 
 from dataset.rl_dataset import RLTask, build_rl_corpus
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import load_checkpoint
 from trainer.rl.rewards import score_math_answer
 from trainer.rl.options import GRPOOptions
@@ -34,7 +34,7 @@ class GRPOTests(unittest.TestCase):
         self.assertEqual(float(metrics["clip_fraction"]), 0.5)
 
     def test_batched_rollout_excludes_repeated_eos_padding(self) -> None:
-        tokenizer = ByteTokenizer()
+        tokenizer = load_tokenizer()
         model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
         eos = tokenizer.eos_token_id
         answer = tokenizer.encode("5")[0]
@@ -103,7 +103,7 @@ class GRPOTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             metrics = run_grpo(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 [RLTask("2+2?", "4")],
                 directory,
                 GRPOOptions(steps=1, group_size=2, max_new_tokens=4, device="cpu"),
@@ -141,7 +141,7 @@ class GRPOTests(unittest.TestCase):
                 log_every=1,
                 device="cpu",
             )
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             run_grpo(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
                 tokenizer,

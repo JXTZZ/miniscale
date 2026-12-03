@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.train_full_sft import build_parser, run_sft_jsonl, SFTOptions
 
 
@@ -76,7 +76,7 @@ class SFTTests(unittest.TestCase):
             data = Path(directory) / "sft.jsonl"
             data.write_text("".join(json.dumps({"conversations": row}) + "\n" for row in conversations))
             metrics = run_sft_jsonl(
-                MiniScaleForCausalLM(MiniScaleConfig.smoke()), ByteTokenizer(), data, directory,
+                MiniScaleForCausalLM(MiniScaleConfig.smoke()), load_tokenizer(), data, directory,
                 SFTOptions(
                     steps=2, batch_size=2, device="cpu", gradient_accumulation_steps=1,
                     validation_fraction=0, generation_every=0,
@@ -94,7 +94,7 @@ class SFTTests(unittest.TestCase):
             data = Path(directory) / "sft.jsonl"
             data.write_text(json.dumps({"conversations": conversations[0]}) + "\n")
             run_sft_jsonl(
-                MiniScaleForCausalLM(MiniScaleConfig.smoke()), ByteTokenizer(), data, directory,
+                MiniScaleForCausalLM(MiniScaleConfig.smoke()), load_tokenizer(), data, directory,
                 SFTOptions(
                     steps=1, max_length=128, device="cpu", gradient_accumulation_steps=1,
                     validation_fraction=0, generation_every=0,

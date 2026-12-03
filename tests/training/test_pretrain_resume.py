@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.checkpoint import (
     capture_rng_state,
     read_checkpoint,
@@ -36,7 +36,7 @@ class PretrainResumeTests(unittest.TestCase):
                 steps=2, sequence_length=16, batch_size=1, gradient_accumulation_steps=1,
                 validation_fraction=0, generation_every=0, save_every=1, device="cpu",
             )
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
             run_pretrain_jsonl(model, tokenizer, corpus, output, options)
 
@@ -133,7 +133,7 @@ class PretrainResumeTests(unittest.TestCase):
             uninterrupted_model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
             run_pretrain_jsonl(
                 uninterrupted_model,
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 root / "uninterrupted",
                 options,
@@ -163,7 +163,7 @@ class PretrainResumeTests(unittest.TestCase):
             )
             result = run_pretrain_jsonl(
                 resumed_model,
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 root / "resumed",
                 resumed_options,
@@ -196,7 +196,7 @@ class PretrainResumeTests(unittest.TestCase):
             write_corpus(validation, "held-out validation data English. ")
             result = run_pretrain_jsonl(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 root / "run",
                 PretrainOptions(
@@ -273,7 +273,7 @@ class PretrainResumeTests(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 run_pretrain_jsonl(
                     model,
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "interrupted",
                     PretrainOptions(
@@ -300,7 +300,7 @@ class PretrainResumeTests(unittest.TestCase):
             root = Path(directory)
             corpus = root / "pretrain.jsonl"
             write_corpus(corpus)
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             options = PretrainOptions(
                 steps=3, sequence_length=16, gradient_accumulation_steps=1, validation_fraction=0,
                 save_every=1, log_every=1, warmup_steps=0, device="cpu",
@@ -347,7 +347,7 @@ class PretrainResumeTests(unittest.TestCase):
             )
             run_pretrain_jsonl(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 root / "initial",
                 options,
@@ -365,7 +365,7 @@ class PretrainResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "train_data.sha256"):
                 run_pretrain_jsonl(
                     MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "resumed",
                     resumed,
@@ -381,7 +381,7 @@ class PretrainResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "identical to training"):
                 run_pretrain_jsonl(
                     MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "run",
                     PretrainOptions(
@@ -415,7 +415,7 @@ class PretrainResumeTests(unittest.TestCase):
             )
             run_pretrain_jsonl(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 output,
                 options,
@@ -423,7 +423,7 @@ class PretrainResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "use --resume"):
                 run_pretrain_jsonl(
                     MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     output,
                     options,
@@ -447,7 +447,7 @@ class PretrainResumeTests(unittest.TestCase):
             )
             run_pretrain_jsonl(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 corpus,
                 root / "initial",
                 options,
@@ -504,7 +504,7 @@ class PretrainResumeTests(unittest.TestCase):
             with self.assertWarnsRegex(RuntimeWarning, "legacy checkpoint"):
                 run_pretrain_jsonl(
                     MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                    ByteTokenizer(),
+                    load_tokenizer(),
                     corpus,
                     root / "migrated",
                     resumed,

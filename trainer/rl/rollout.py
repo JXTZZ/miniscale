@@ -11,7 +11,7 @@ import torch
 
 from dataset.rl_dataset import CalculatorTask, RLTask, filter_calculator_tools
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.rl.environment import CalculatorEnv
 from trainer.rl.rewards import score_math_answer
 from trainer.rl.options import AgentRLOptions, GRPOOptions
@@ -40,7 +40,7 @@ def collate_rollouts(
 @torch.no_grad()
 def collect_rollouts(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     tasks: list[RLTask],
     options: GRPOOptions,
     device: torch.device,
@@ -109,7 +109,7 @@ class AgentSamplingOptions(Protocol):
 @torch.no_grad()
 def rollout_agent(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     task: CalculatorTask,
     options: AgentSamplingOptions,
     device: torch.device,
@@ -195,7 +195,7 @@ def rollout_agent(
 @torch.no_grad()
 def evaluate_grpo(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     tasks: list[RLTask],
     options: GRPOOptions,
     device: torch.device,
@@ -229,7 +229,7 @@ def evaluate_grpo(
 @torch.no_grad()
 def evaluate_agent(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     tasks: list[CalculatorTask],
     options: AgentRLOptions,
     device: torch.device,

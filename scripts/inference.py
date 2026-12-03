@@ -13,7 +13,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dataset.rl_dataset import CalculatorTask
-from model.tokenizer import ByteTokenizer, load_tokenizer
+from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer
 from trainer.checkpoint import load_checkpoint
 from trainer.rl.rollout import rollout_agent
 from trainer.runtime.torch_utils import resolve_device
@@ -55,7 +55,7 @@ def generate_from_checkpoint(
 
     device = resolve_device(options.device)
     model = load_checkpoint(checkpoint_path, device).eval()
-    tokenizer = load_tokenizer(options.tokenizer_path) if options.tokenizer_path else ByteTokenizer()
+    tokenizer = load_tokenizer(options.tokenizer_path or DEFAULT_TOKENIZER_PATH)
     if model.config.vocab_size != tokenizer.vocab_size:
         raise ValueError(
             f"checkpoint vocabulary ({model.config.vocab_size}) does not match tokenizer ({tokenizer.vocab_size})"
@@ -143,7 +143,10 @@ def build_parser() -> argparse.ArgumentParser:
     defaults = GenerationOptions()
     parser = argparse.ArgumentParser(description="Generate text from a training checkpoint.")
     parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--tokenizer", type=Path, help="tokenizer directory or SentencePiece .model")
+    parser.add_argument(
+        "--tokenizer", type=Path,
+        help="Hugging Face tokenizer directory or tokenizer.json (default: bundled tokenizer)",
+    )
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--system-prompt")
     parser.add_argument(

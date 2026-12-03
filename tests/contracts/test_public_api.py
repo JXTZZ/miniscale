@@ -15,7 +15,6 @@ class PublicAPIContractTests(unittest.TestCase):
             "trainer.train_dpo",
             "trainer.train_grpo",
             "trainer.train_agent",
-            "trainer.train_tokenizer",
             "scripts.audit_data",
             "scripts.prepare_data",
             "scripts.inspect_tokenizer",

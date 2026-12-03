@@ -9,7 +9,7 @@ import torch.nn.functional as F
 from dataset.lm_dataset import collate_lm_batch
 from dataset.preference_dataset import collate_preference_batch, encode_preference_pair, PreferencePair
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.preference_objective import (
     completion_log_probability,
     dpo_loss,
@@ -17,7 +17,7 @@ from trainer.preference_objective import (
 
 
 def example(prompt: str, chosen: str, rejected: str) -> dict[str, dict[str, torch.Tensor]]:
-    tokenizer = ByteTokenizer()
+    tokenizer = load_tokenizer()
     pair = PreferencePair(
         prompt=[{"role": "user", "content": prompt}],
         chosen=[

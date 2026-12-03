@@ -15,7 +15,7 @@ import torch
 from torch.utils.data import Dataset
 
 from dataset.file_utils import JsonlScan
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 
 
 DEFAULT_SFT_DATA = Path("dataset/sft_t2t_mini.jsonl")
@@ -59,6 +59,87 @@ def assistant_has_target(message: dict[str, object], target_mode: str) -> bool:
         return True
     reasoning = message.get("reasoning_content")
     return target_mode == "reasoning_and_response" and isinstance(reasoning, str) and bool(reasoning.strip())
+
+
+def encode_sft_example(
+    messages: Sequence[dict[str, object]],
+    tokenizer: HuggingFaceTokenizer,
+    *,
+    target_mode: str = "reasoning_and_response",
+    target_assistant_index: int | None = None,
+) -> tuple[list[int], list[int]]:
+    """Encode a chat and label all assistant replies or a single indexed reply."""
+
+    if target_mode not in {"reasoning_and_response", "response_only"}:
+        raise ValueError("target_mode must be 'reasoning_and_response' or 'response_only'")
+    assistant_count = sum(message.get("role") == "assistant" for message in messages)
+    if target_assistant_index is None:
+        targets = set(range(assistant_count))
+    else:
+        index = target_assistant_index
+        if index < 0:
+            index += assistant_count
+        if not 0 <= index < assistant_count:
+            raise ValueError(
+                f"target_assistant_index {target_assistant_index} is invalid "
+                f"for {assistant_count} assistant messages"
+            )
+        targets = {index}
+    prepared_messages = [dict(message) for message in messages]
+    if target_mode == "response_only":
+        assistant_index = 0
+        for message in prepared_messages:
+            if message.get("role") != "assistant":
+                continue
+            if assistant_index in targets:
+                message["reasoning_content"] = ""
+                content = message.get("content")
+                if isinstance(content, str) and "</think>" in content:
+                    message["content"] = content.split("</think>", 1)[1].lstrip("\n")
+            assistant_index += 1
+
+    rendered = tokenizer.format_messages(prepared_messages)
+    encoded = tokenizer.processor(
+        rendered,
+        add_special_tokens=False,
+        return_attention_mask=False,
+        return_offsets_mapping=True,
+        return_token_type_ids=False,
+    )
+    input_ids = [int(token_id) for token_id in encoded["input_ids"]]
+    offsets = [(int(start), int(end)) for start, end in encoded["offset_mapping"]]
+    labels = [-100] * len(input_ids)
+    assistant_prefix = f"{tokenizer.processor.bos_token}assistant\n"
+    assistant_end = f"{tokenizer.processor.eos_token}\n"
+    empty_thinking = "<think>\n\n</think>\n\n"
+    character_index = 0
+    assistant_index = 0
+    while True:
+        prefix_start = rendered.find(assistant_prefix, character_index)
+        if prefix_start < 0:
+            break
+        start = prefix_start + len(assistant_prefix)
+        end = rendered.find(assistant_end, start)
+        if end < 0:
+            raise ValueError("chat template produced an unterminated assistant span")
+        supervised_start = start
+        supervised_end = end + len(assistant_end)
+        if assistant_index in targets:
+            if target_mode == "response_only":
+                if not rendered.startswith(empty_thinking, start):
+                    raise ValueError("chat template response-only thinking prefix changed unexpectedly")
+                supervised_start += len(empty_thinking)
+            for token_index, (token_start, token_end) in enumerate(offsets):
+                if token_end > supervised_start and token_start < supervised_end:
+                    labels[token_index] = input_ids[token_index]
+        assistant_index += 1
+        character_index = supervised_end
+    if assistant_index != assistant_count:
+        raise ValueError(
+            "chat template assistant span count does not match input messages: "
+            f"rendered={assistant_index}, messages={assistant_count}"
+        )
+    return input_ids, labels
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,7 +353,7 @@ class IndexedJsonlSFTDataset(Dataset[dict[str, Tensor]]):
     def __init__(
         self,
         index: SFTCorpusIndex,
-        tokenizer: Tokenizer,
+        tokenizer: HuggingFaceTokenizer,
         *,
         split: Literal["train", "validation"],
         max_length: int,
@@ -320,8 +401,9 @@ class IndexedJsonlSFTDataset(Dataset[dict[str, Tensor]]):
 
     def __getitem__(self, index: int) -> dict[str, Tensor]:
         messages = self._read_messages(index)
-        input_ids, labels = self.tokenizer.encode_sft(
+        input_ids, labels = encode_sft_example(
             messages,
+            self.tokenizer,
             target_mode=self.target_mode,
             target_assistant_index=-1,
         )

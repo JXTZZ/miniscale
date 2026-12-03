@@ -26,7 +26,7 @@ from dataset.preference_dataset import (
     PreferenceCorpusIndex,
 )
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.checkpoint import (
     check_resume_signature,
     freeze_reference,
@@ -136,7 +136,7 @@ def validate_dpo_options(options: DPOOptions, model, tokenizer, *, target_mode: 
 def dpo_resume_signature(
     options: DPOOptions,
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     *,
     max_length: int,
     target_mode: str,
@@ -197,7 +197,7 @@ def _inspect_sft_checkpoint(path: str | Path) -> tuple[dict[str, object], str | 
 
 def run_dpo_jsonl(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     data_path: str | Path,
     output_dir: str | Path,
     options: DPOOptions,

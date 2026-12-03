@@ -10,6 +10,7 @@ import torch
 
 from dataset.file_utils import tokenizer_identity
 from dataset.rl_dataset import CalculatorTask
+from dataset.sft_dataset import encode_sft_example
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
 from model.tokenizer import (
     DEFAULT_TOKENIZER_FILES,
@@ -64,7 +65,7 @@ class HuggingFaceTokenizerTests(unittest.TestCase):
             tokenizer.encode(text, bos=True, eos=True) for text in texts
         ])
 
-    def test_chat_template_and_sft_mask_match_minimind(self) -> None:
+    def test_chat_template_and_sft_mask_for_single_turn(self) -> None:
         tokenizer = HuggingFaceTokenizer(TOKENIZER_DIR)
         messages = [
             {"role": "user", "content": "2+2等于多少？"},
@@ -72,7 +73,7 @@ class HuggingFaceTokenizerTests(unittest.TestCase):
         ]
         rendered = tokenizer.format_messages(messages)
         prompt_ids = tokenizer.encode(rendered, bos=True)
-        input_ids, labels = tokenizer.encode_sft(messages)
+        input_ids, labels = encode_sft_example(messages, tokenizer)
         supervised = tokenizer.decode([label for label in labels if label != -100], skip_special_tokens=False)
         self.assertIn("<|im_start|>user", rendered)
         self.assertIn("<|im_start|>assistant", rendered)
@@ -92,8 +93,9 @@ class HuggingFaceTokenizerTests(unittest.TestCase):
             {"role": "user", "content": "second question"},
             {"role": "assistant", "content": "second answer", "reasoning_content": "private reasoning"},
         ]
-        _, reasoning_labels = tokenizer.encode_sft(
+        _, reasoning_labels = encode_sft_example(
             messages,
+            tokenizer,
             target_mode="reasoning_and_response",
             target_assistant_index=-1,
         )
@@ -104,8 +106,9 @@ class HuggingFaceTokenizerTests(unittest.TestCase):
         self.assertIn("second answer", reasoning_target)
         self.assertNotIn("first answer", reasoning_target)
 
-        _, response_labels = tokenizer.encode_sft(
+        _, response_labels = encode_sft_example(
             messages,
+            tokenizer,
             target_mode="response_only",
             target_assistant_index=-1,
         )
@@ -127,8 +130,9 @@ class HuggingFaceTokenizerTests(unittest.TestCase):
             },
         ]
 
-        _, labels = tokenizer.encode_sft(
+        _, labels = encode_sft_example(
             messages,
+            tokenizer,
             target_mode="response_only",
             target_assistant_index=-1,
         )

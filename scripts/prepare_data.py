@@ -26,7 +26,7 @@ from dataset.sft_quality import (
     stable_text_digest,
     target_category,
 )
-from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, Tokenizer
+from model.tokenizer import DEFAULT_TOKENIZER_PATH, load_tokenizer, HuggingFaceTokenizer
 from scripts.sft_source import replace_string_values, SFTSource
 
 
@@ -39,7 +39,7 @@ def prepare_sft_jsonl(
     exclude_patterns: Sequence[str] = (),
     replace_patterns: Sequence[tuple[str, str]] = (),
     quality_policy: str | Path | dict[str, object] | None = None,
-    tokenizer: Tokenizer | None = None,
+    tokenizer: HuggingFaceTokenizer | None = None,
 ) -> dict[str, object]:
     """Create an immutable, auditable derived SFT JSONL without touching raw data."""
 
@@ -91,7 +91,7 @@ def prepare_sft_jsonl(
 
 
 def _prepare_quality_sft_jsonl(
-    corpus: SFTSource, output: Path, manifest: Path, policy: SFTQualityPolicy, tokenizer: Tokenizer,
+    corpus: SFTSource, output: Path, manifest: Path, policy: SFTQualityPolicy, tokenizer: HuggingFaceTokenizer,
 ) -> dict[str, object]:
     """Select deterministic high-quality assistant targets without rewriting raw data."""
 

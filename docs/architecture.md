@@ -5,9 +5,10 @@ MiniScale 在仓库根目录按模型、数据、训练阶段和辅助命令组�
 | 位置 | 职责 |
 | --- | --- |
 | `model/model_miniscale.py`、`model/lora.py` | 模型配置、decoder、可选 KV cache 和低秩适配器 |
-| `model/tokenizer.py` | Hugging Face、SentencePiece、Byte tokenizer 及聊天模板 |
-| `dataset/lm_dataset.py`、`dataset/sft_dataset.py`、`dataset/preference_dataset.py` | 流式预训练、assistant turn 索引和偏好配对 |
-| `trainer/train_*.py` | 五个正式训练阶段与 SentencePiece 训练命令 |
+| `model/tokenizer.py` | Hugging Face tokenizer 的加载、编码和聊天模板 |
+| `dataset/lm_dataset.py` | 流式预训练数据和批处理 |
+| `dataset/sft_dataset.py`、`dataset/preference_dataset.py` | SFT 样本索引、偏好配对和两者共用的 assistant 监督标签 |
+| `trainer/train_*.py` | 五个正式训练阶段 |
 | `trainer/cli.py` | 共用参数、checkpoint 来源和命令适配 |
 | `trainer/checkpoint.py`、`trainer/runtime/` | 状态序列化、安全更新边界、设备与优化器、指标和追踪 |
 | `trainer/lm_utils.py`、`trainer/sft_eval.py`、`trainer/preference_objective.py` | 语言模型数据准备和训练进度、SFT 选模、DPO 目标 |

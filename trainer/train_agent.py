@@ -12,7 +12,7 @@ if not __package__:
 
 from dataset.rl_dataset import build_agent_corpus, CalculatorTask, DEFAULT_RL_DATA
 from model.model_miniscale import MiniScaleForCausalLM
-from model.tokenizer import Tokenizer
+from model.tokenizer import HuggingFaceTokenizer
 from trainer.cli import option_default, run_checkpoint_stage, training_parser
 from trainer.rl.training import load_policy_data, run_policy
 from trainer.cli import add_rl_arguments
@@ -41,7 +41,7 @@ def _collect_batch(model, tokenizer, tasks, options, device, autocast_dtype):
 
 def run_agent_grpo(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     tasks: list[CalculatorTask],
     output_dir: str | Path,
     options: AgentRLOptions | None = None,
@@ -60,7 +60,7 @@ def run_agent_grpo(
 
 def run_agent_grpo_jsonl(
     model: MiniScaleForCausalLM,
-    tokenizer: Tokenizer,
+    tokenizer: HuggingFaceTokenizer,
     data_path: str | Path,
     output_dir: str | Path,
     options: AgentRLOptions | None = None,

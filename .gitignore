@@ -11,8 +11,6 @@ artifacts/
 /dataset/*.jsonl
 /dataset/*.jsonl.*
 /dataset/raw/
-/model/*.model
-/model/*.vocab
 
 # Local learning notes: useful for personal review, not part of the public project.
 /TRAINING_EXPERIENCE.md

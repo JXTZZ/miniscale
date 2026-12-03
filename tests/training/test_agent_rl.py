@@ -7,7 +7,7 @@ import torch
 
 from dataset.rl_dataset import CalculatorTask, filter_calculator_tools
 from model.model_miniscale import MiniScaleConfig, MiniScaleForCausalLM
-from model.tokenizer import ByteTokenizer
+from model.tokenizer import load_tokenizer
 from trainer.rl.environment import parse_tool_call, parse_tool_call_payload, safe_calculate
 from trainer.rl.options import AgentRLOptions
 from trainer.rl.rollout import rollout_agent
@@ -44,7 +44,7 @@ class AgentRLTests(unittest.TestCase):
         ]
         trajectory = rollout_agent(
             MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-            ByteTokenizer(),
+            load_tokenizer(),
             CalculatorTask("Calculate 2+3", "2+3", "5"),
             AgentRLOptions(max_turns=2, max_new_tokens=80, device="cpu"),
             torch.device("cpu"),
@@ -59,7 +59,7 @@ class AgentRLTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             metrics = run_agent_grpo(
                 MiniScaleForCausalLM(MiniScaleConfig.smoke()),
-                ByteTokenizer(),
+                load_tokenizer(),
                 [CalculatorTask("2+2?", "2+2", "4")],
                 directory,
                 AgentRLOptions(
@@ -78,7 +78,7 @@ class AgentRLTests(unittest.TestCase):
     def test_in_memory_resume_rejects_changed_system_prompt_or_tools(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             model = MiniScaleForCausalLM(MiniScaleConfig.smoke())
-            tokenizer = ByteTokenizer()
+            tokenizer = load_tokenizer()
             task = CalculatorTask("2+2?", "2+2", "4", system_prompt="Answer briefly")
             options = AgentRLOptions(steps=2, group_size=2, max_new_tokens=4, save_every=1, device="cpu")
             run_agent_grpo(model, tokenizer, [task], directory, options)
